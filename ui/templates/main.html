@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Здравствуйте, {{ user.full_name|first_name }}!</h1>
+<p class="muted">Рейтинг: {{ user.rating|decimal }}</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin:26px 0">
+<a class="card" href="/catalog" style="text-decoration:none;min-height:120px"><h2>Каталог лотов</h2><div class="muted">поиск по категориям</div></a>
+{% if user.role.value == "seller" %}<a class="card" href="/my-lots" style="text-decoration:none"><h2>Мои лоты</h2><div class="muted">для роли «продавец»</div></a>{% endif %}
+{% if user.role.value == "buyer" %}<a class="card" href="/payments" style="text-decoration:none"><h2>Оплаты</h2><div class="muted">для роли «покупатель»</div></a>{% endif %}
+{% if user.role.value == "moderator" %}<a class="card" href="/moderation" style="text-decoration:none"><h2>Панель модератора</h2><div class="muted">проверка лотов и жалоб</div></a>{% endif %}
+</div>
+{% if unconfirmed %}<div class="info"><div>ℹ&nbsp; У вас {{ unconfirmed }} {{ "уведомление" if unconfirmed == 1 else ("уведомления" if unconfirmed < 5 else "уведомлений") }} без подтверждения получения</div>
+<div class="muted" style="margin-top:4px">Откройте раздел «Уведомления» и подтвердите получение</div></div>{% endif %}
+{% endblock %}

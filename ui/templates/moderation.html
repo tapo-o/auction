@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 style="margin-bottom:12px">Очередь на проверку</h1>
+{% if window.error %}<div class="alert">⚠ {{ window.error }}</div>{% endif %}
+<h3>Лоты на модерации ({{ window.lots|length }})</h3>
+<table>
+<tr><th>Лот</th><th>Продавец</th><th>Категория</th><th>Комментарий</th><th></th></tr>
+{% for l in window.lots %}
+<tr>
+<td><div>{{ l.name }}</div>{% if l.photos %}<div style="display:flex;gap:6px;margin-top:6px">{% for ph in l.photos[:4] %}<a href="{{ ph }}" target="_blank" rel="noopener"><span class="photo" style="width:44px;height:34px;display:inline-flex"><img src="{{ ph }}" alt=""></span></a>{% endfor %}</div>{% else %}<div class="muted">фотографий нет</div>{% endif %}<div class="muted" style="max-width:260px">{{ l.description }}</div></td>
+<td>{{ l.seller.full_name|short_name }}</td><td>{{ l.category.name }}</td>
+<td colspan="2"><form method="post" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+<input type="text" name="comment" placeholder="причина отклонения" style="flex:1;min-width:150px;width:auto">
+<button class="btn primary" formaction="/moderation/lot/{{ l.id }}/approve" formnovalidate>Одобрить</button>
+<button class="btn" formaction="/moderation/lot/{{ l.id }}/reject">Отклонить</button></form></td>
+</tr>
+{% else %}<tr><td colspan="5" class="muted">очередь пуста</td></tr>{% endfor %}
+</table>
+<h3 style="margin-top:28px">Жалобы на рассмотрении ({{ window.complaints|length }})</h3>
+{% for c in window.complaints %}
+<div class="card" style="margin-bottom:14px">
+<div class="muted">Автор: {{ c.author.full_name|short_name }} · сделка: «{{ c.payment.auction.lot.name }}», {{ c.payment.amount|rub }} · продавец: {{ c.payment.auction.lot.seller.full_name|short_name }}</div>
+<div class="panel" style="margin:10px 0;min-height:70px">{{ c.text }}</div>
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+<span>Обоснована:</span>
+<form class="inline" method="post" action="/moderation/complaint/{{ c.id }}/block"><button class="btn">Заблокировать пользователя</button></form>
+<form class="inline" method="post" action="/moderation/complaint/{{ c.id }}/withdraw"><button class="btn">Снять лот</button></form>
+<span style="margin-left:14px">Не обоснована:</span>
+<form class="inline" method="post" action="/moderation/complaint/{{ c.id }}/dismiss"><button class="btn">Отклонить жалобу</button></form>
+</div>
+<p class="muted" style="margin:14px 0 0">Решение сохраняется в жалобе, стороны получают уведомление «решениеПоЖалобе».</p>
+</div>
+{% else %}<p class="muted">Жалоб на рассмотрении нет</p>{% endfor %}
+{% endblock %}

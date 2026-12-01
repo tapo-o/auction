@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px">
+<h1 style="margin:0">Уведомления</h1>
+{% if window.unconfirmed_count %}<form class="inline" method="post" action="/notifications/confirm-all"><button class="btn primary">Принять все ({{ window.unconfirmed_count }})</button></form>{% endif %}
+</div>
+{% if window.error %}<div class="alert">⚠ {{ window.error }}</div>{% endif %}
+{% for n in window.notifications %}
+<div class="panel" style="margin-bottom:14px">
+<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+<span style="border:1px solid #888;border-radius:10px;background:#fff;padding:2px 18px;font-size:13px">{{ n.kind.value|chip }}</span>
+<span class="muted">{{ n.created_at|time_short }}</span>
+<span class="muted" style="margin-left:auto">{% if n.status.value == "delivered" %}✓ получено {{ n.confirmed_at|time_short }}{% else %}статус: {{ n.status.value|label }}{% endif %}</span>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:12px;flex-wrap:wrap">
+<div>{{ n.text }}</div>
+{% if n.status.value == "sent" %}<form class="inline" method="post" action="/notifications/{{ n.id }}/confirm"><button class="btn primary" style="min-width:220px">Подтвердить получение</button></form>{% endif %}
+</div>
+</div>
+{% else %}<p class="muted">Уведомлений пока нет</p>{% endfor %}
+{% endblock %}

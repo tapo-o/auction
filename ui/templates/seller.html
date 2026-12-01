@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="grid-2" style="grid-template-columns:minmax(300px,480px) 1fr">
+<form method="post" action="/my-lots/new" enctype="multipart/form-data">
+<h2>Новый лот</h2>
+{% if window.error %}<div class="alert">⚠ {{ window.error }}</div>{% endif %}
+<label>Название</label><input type="text" name="name" value="{{ window.form.get('name', '') }}" required>
+<label>Описание</label><textarea name="description" rows="3" placeholder="Зеркальный фотоаппарат, пробег 5 тыс. кадров" required>{{ window.form.get('description', '') }}</textarea>
+<label>Фотографии <span class="muted">(не больше {{ window.controller.max_photos }}, файлы jpg, png, gif, webp)</span></label>
+<div id="previews" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+<div class="photo slot" style="width:70px;height:54px"></div><div class="photo slot" style="width:70px;height:54px"></div><div class="photo slot" style="width:70px;height:54px"></div>
+<label class="btn" style="margin:0;color:#222;font-size:15px">+ Добавить<input id="photo-input" type="file" name="photos" accept="image/jpeg,image/png,image/gif,image/webp" multiple hidden></label>
+</div>
+<div class="row">
+<div><label>Категория</label><select name="category">{% for c in window.categories %}<option value="{{ c.id }}"{% if window.form.get('category') == c.id|string %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+<div><label>Время окончания торгов</label><input type="datetime-local" name="end_time" value="{{ window.form.get('end_time', '') }}" required></div>
+</div>
+<div class="row">
+<div><label>Стартовая цена</label><input type="text" name="start_price" value="{{ window.form.get('start_price', '') }}" inputmode="decimal" required></div>
+<div><label>Шаг ставки</label><input type="text" name="bid_step" value="{{ window.form.get('bid_step', '') }}" inputmode="decimal" required></div>
+<div><label>Резервная (необяз.)</label><input type="text" name="reserve_price" value="{{ window.form.get('reserve_price', '') }}" inputmode="decimal"></div>
+</div>
+{% if window.format_names %}
+<div class="panel" style="margin-top:14px;padding:10px 14px">
+<h3 style="margin-bottom:6px">Формат торгов</h3>
+{% for n in window.format_names %}<label style="display:inline-block;margin:0 16px 0 0;color:#222;font-size:15px"><input type="radio" name="format" value="{{ n }}"{% if (window.selected_format == n) %} checked{% endif %}> {{ n|label }}</label>{% endfor %}
+</div>
+{% endif %}
+<p><button class="btn primary wide" style="margin-top:14px">Отправить на модерацию</button></p>
+</form>
+<section>
+<h2>Мои лоты</h2>
+<table>
+<tr><th>Лот</th><th>Статус</th><th>Цена</th><th></th></tr>
+{% for l in window.lots %}
+<tr><td>{{ l.name }}</td><td>{{ l.status.value|label }}{% if l.moderator_comment %}*{% endif %}</td>
+<td>{% if window.prices.get(l.id) is not none %}{{ window.prices[l.id]|rub }}{% else %}–{% endif %}</td>
+<td class="act">{% if l.status.value == "published" %}<a class="btn" href="/my-lots/{{ l.id }}/track">Отслеживать</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">лотов пока нет</td></tr>{% endfor %}
+</table>
+{% for l in window.lots if l.moderator_comment %}<p class="muted">* комментарий модератора по лоту «{{ l.name }}»: {{ l.moderator_comment }}</p>{% endfor %}
+{% if window.auction %}{% set a = window.auction %}
+<div class="panel" style="margin-top:16px">
+<h3>Ход торгов: {{ a.lot.name }}</h3>
+<div>Текущая цена: {{ a.current_price|rub }} · ставок: {{ a.bids|length }}</div>
+<div>До окончания: {{ a.end_time|remaining }}</div>
+<div>Статус аукциона: {{ a.status.value|label }}</div>
+{% if a.bids %}<table style="margin-top:10px"><tr><th>Сумма</th><th>Время</th></tr>{% for b in a.bids|reverse %}<tr><td>{{ b.amount|rub }}</td><td>{{ b.time|time_short }}</td></tr>{% endfor %}</table>{% endif %}
+</div>
+{% endif %}
+</section>
+</div>
+<script>
+// предпросмотр выбранных фотографий (файлы с компьютера)
+var input = document.getElementById('photo-input'), previews = document.getElementById('previews');
+input.addEventListener('change', function () {
+  previews.querySelectorAll('.slot').forEach(function (e) { e.remove(); });
+  var button = input.parentElement;
+  Array.prototype.forEach.call(input.files, function (file) {
+    var box = document.createElement('div');
+    box.className = 'photo slot'; box.style.cssText = 'width:70px;height:54px';
+    var img = document.createElement('img'); img.src = URL.createObjectURL(file); box.appendChild(img);
+    previews.insertBefore(box, button);
+  });
+});
+</script>
+{% endblock %}

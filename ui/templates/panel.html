@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block content %}
+{% if window.error %}<div class="error">⚠ {{ window.error }}</div>{% endif %}
+<div class="card"><h3>Лоты на модерации</h3>
+{% for l in window.lots %}<div class="card"><b>{{ l.name }}</b> <span class="muted">· {{ l.category.name }} · продавец {{ l.seller.full_name }} · старт {{ l.start_price|rub }}, шаг {{ l.bid_step|rub }}</span>
+<p>{{ l.description }}</p>
+<form class="inline-form" method="post" action="/moderator/lot/{{ l.id }}/approve"><button>Одобрить</button></form>
+<form class="inline-form" method="post" action="/moderator/lot/{{ l.id }}/reject"><input name="comment" placeholder="Причина отклонения" required><button class="secondary">Отклонить</button></form></div>
+{% else %}<p class="muted">очередь пуста</p>{% endfor %}</div>
+<div class="card"><h3>Жалобы</h3>
+{% for zh in window.complaints %}<div class="card"><b>Сделка №{{ zh.payment.id }}: {{ zh.payment.auction.lot.name }}</b>
+<div class="muted">автор: {{ zh.author.full_name }} · покупатель: {{ zh.payment.buyer.full_name }} · продавец: {{ zh.payment.auction.lot.seller.full_name }}</div><p>{{ zh.text }}</p>
+<form class="inline-form" method="post" action="/moderator/complaint/{{ zh.id }}/block"><button>Заблокировать пользователя</button></form>
+<form class="inline-form" method="post" action="/moderator/complaint/{{ zh.id }}/remove-lot"><button>Снять лот</button></form>
+<form class="inline-form" method="post" action="/moderator/complaint/{{ zh.id }}/dismiss"><button class="secondary">Отклонить жалобу</button></form></div>
+{% else %}<p class="muted">нерассмотренных жалоб нет</p>{% endfor %}</div>{% endblock %}

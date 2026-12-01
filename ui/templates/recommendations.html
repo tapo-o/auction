@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<section style="margin-bottom:30px">
+<h1>Рекомендуем</h1>
+<p class="muted" style="margin-bottom:12px">по вашим просмотрам, ставкам и покупкам</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px">
+{% for lot in window.recommended %}{% set a = window.auctions[lot.id] %}
+<div class="card" style="padding:10px">
+<div class="photo" style="height:78px;margin-bottom:10px">{% if lot.photos %}<img src="{{ lot.photos[0] }}" alt="">{% endif %}</div>
+<div>{{ lot.name }}</div>
+<div style="font-size:13.5px">Текущая цена: {{ a.current_price|rub if a else "–" }}</div>
+<a class="btn wide" style="margin-top:8px" href="/recommendations/open/{{ lot.id }}">Открыть</a>
+</div>
+{% else %}<p class="muted">Пока нечего рекомендовать: посмотрите несколько лотов в каталоге</p>{% endfor %}
+</div>
+</section>
+<section>
+<h1 style="margin-bottom:12px">Заканчивается скоро</h1>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px">
+{% for a in window.ending_soon %}
+<div class="card" style="padding:10px">
+<div class="photo" style="height:78px;margin-bottom:10px">{% if a.lot.photos %}<img src="{{ a.lot.photos[0] }}" alt="">{% endif %}</div>
+<div>{{ a.lot.name }}</div>
+<div class="muted">Осталось: {{ a.end_time|remaining }}</div>
+<a class="btn wide" style="margin-top:8px" href="/recommendations/open/{{ a.lot.id }}">Открыть</a>
+</div>
+{% else %}<p class="muted">Нет аукционов, которые скоро закончатся</p>{% endfor %}
+</div>
+</section>
+{% endblock %}

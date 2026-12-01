@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+{% set p = window.payment %}
+<h1 style="margin-bottom:14px">Жалоба по сделке</h1>
+<div class="grid-2">
+<section>
+<div class="panel">
+<div>Лот: {{ p.auction.lot.name }}</div>
+<div>Сумма: {{ p.amount|rub }} · {{ p.status.value|label }}</div>
+<div>Продавец: {{ p.auction.lot.seller.full_name|short_name }}</div>
+</div>
+{% if window.error %}<div class="alert">⚠ {{ window.error }}</div>{% endif %}
+{% if window.message %}<div class="info">✓ {{ window.message }}</div>{% endif %}
+{% if window.existing %}
+<div class="panel" style="margin-top:14px"><h3>Ваша жалоба</h3><div>{{ window.existing.text }}</div>
+<div class="muted" style="margin-top:6px">Статус: {{ window.existing.status.value|label }}</div></div>
+{% else %}
+<form method="post" action="/complaint?payment={{ window.payment_id }}">
+<label>Опишите проблему</label>
+<textarea name="text" rows="7" maxlength="{{ window.controller.max_text_length }}" placeholder="Товар не соответствует описанию…">{{ window.text }}</textarea>
+<p><button class="btn primary wide">Отправить жалобу</button></p>
+</form>
+{% endif %}
+</section>
+<section class="card" style="min-height:130px">
+<h2>Решение модератора</h2>
+{% set d = window.decisions.get(window.payment_id) %}
+{% if d %}<div>Статус: {{ d[0]|label }}</div><div>Решение: {{ d[1] }}</div>
+{% else %}<div class="muted">Решение пока не принято</div>{% endif %}
+</section>
+</div>
+{% endblock %}

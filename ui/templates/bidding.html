@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+{% set a = window.auction %}{% set lot = a.lot %}
+<div class="grid-2" style="grid-template-columns:minmax(260px,430px) 1fr">
+<section>
+<div class="photo" id="main-photo" style="height:270px">{% if lot.photos %}<img src="{{ lot.photos[0] }}" alt="">{% else %}нет фотографий{% endif %}</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px">
+{% for i in range(4) %}<div class="photo thumb" style="height:60px;{% if i < lot.photos|length %}cursor:pointer{% endif %}">{% if i < lot.photos|length %}<img src="{{ lot.photos[i] }}" alt="">{% endif %}</div>{% endfor %}
+</div>
+<h3 style="margin-top:22px">История ставок</h3>
+<table>
+<tr><th>Сумма</th><th>Время</th><th>Участник</th></tr>
+{% for b in a.bids|reverse %}<tr><td>{{ b.amount|rub }}</td><td>{{ b.time|time_short }}</td><td>участник {{ window.participants[b.buyer.id] }}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">ставок пока нет</td></tr>{% endfor %}
+</table>
+</section>
+<section>
+<h1>{{ lot.name }}</h1>
+<p class="muted">Категория: {{ lot.category.name }} · Продавец: {{ lot.seller.full_name|short_name }} (рейтинг {{ lot.seller.rating|decimal }}) · Формат: {{ a.format.name()|label }}</p>
+<p class="muted">Описание: {{ lot.description }}</p>
+<div class="panel" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0">
+<div><div class="muted" style="font-size:14px">Текущая цена</div><div id="price" style="font-size:30px;line-height:1.3">{{ window.current_price|rub }}</div></div>
+<div style="font-size:14px">
+<div>Шаг ставки: {{ lot.bid_step|rub }}</div>
+<div>До окончания: <span id="timer" data-until="{{ window.end_time.isoformat() }}"></span></div>
+<div>Ставок: <span id="bid_count">{{ a.bids|length }}</span> · <span id="status">{{ a.status.value|label }}</span></div>
+</div>
+</div>
+{% if is_buyer and is_open %}
+<form method="post" action="/auction/{{ lot.id }}/bid">
+<label>Ваша ставка, руб.</label>
+<div style="display:flex;gap:14px">
+<input type="text" name="amount" value="{{ '%g'|format(a.min_bid()) if a.min_bid() else '' }}" inputmode="decimal" required>
+<button class="btn primary" style="min-width:170px">Сделать ставку</button>
+</div>
+</form>
+{% endif %}
+{% if window.error %}<div class="alert">⚠ {{ window.error }}</div>{% endif %}
+{% if auto and is_buyer and is_open %}
+<form class="panel" method="post" action="/auction/{{ lot.id }}/limit" style="margin-top:14px">
+<h3>Автоставка</h3>
+<p class="muted" style="margin:0 0 8px">Система сама повысит вашу ставку на минимальный шаг, если появятся конкуренты, но не выше лимита.</p>
+<div style="display:flex;gap:14px">
+<input type="text" name="max_amount" placeholder="Максимальная сумма, руб." inputmode="decimal" required>
+<button class="btn primary" style="min-width:170px">Задать лимит</button>
+</div>
+</form>
+{% endif %}
+</section>
+</div>
+<script>
+// переключение крупного фото по миниатюре
+document.querySelectorAll('.thumb img').forEach(function (img) {
+  img.parentElement.addEventListener('click', function () {
+    document.getElementById('main-photo').innerHTML = '<img src="' + img.src + '" alt="">';
+  });
+});
+// обратный отсчёт до окончания торгов
+var timer = document.getElementById('timer');
+function tick() {
+  var s = Math.floor((new Date(timer.dataset.until) - new Date()) / 1000);
+  if (s <= 0) { timer.textContent = 'торги завершены'; return; }
+  var p = function (n) { return String(n).padStart(2, '0'); };
+  timer.textContent = p(Math.floor(s / 3600)) + ':' + p(Math.floor(s % 3600 / 60)) + ':' + p(s % 60);
+}
+tick(); setInterval(tick, 1000);
+// страница запрашивает текущую цену у сервера (интервал – контроллер.refresh_interval_sec)
+setInterval(function () {
+  fetch('/auction/{{ lot.id }}/price').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (!d) return;
+    document.getElementById('price').textContent = (+d.price).toLocaleString('ru-RU') + ' руб.';
+    document.getElementById('bid_count').textContent = d.bid_count;
+    document.getElementById('status').textContent = d.status;
+  }).catch(function () {});
+}, {{ window.controller.refresh_interval_sec * 1000 }});
+</script>
+{% endblock %}

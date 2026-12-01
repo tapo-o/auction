@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 style="margin-bottom:16px">Мои оплаты</h1>
+{% if window.error %}<div class="alert">⚠ {{ window.error }}</div>{% endif %}
+<table>
+<tr><th>Лот</th><th>Сумма</th><th>Оплатить до</th><th>Статус</th><th></th></tr>
+{% for p in window.payments %}
+<tr><td>{{ p.auction.lot.name }}</td><td>{{ p.amount|rub }}</td><td>{{ p.payment_deadline|time_short }}</td><td>{{ p.status.value|label }}{% set c = window.complaints.get(p.id) %}{% if c %}<div class="muted">{% if c.status.value == "under_review" %}жалоба на рассмотрении{% else %}жалоба рассмотрена: {{ c.decision }}{% endif %}</div>{% endif %}</td>
+<td class="act">
+{% if p.status.value == "pending" %}<form class="inline" method="post" action="/payments/{{ p.id }}/pay"><button class="btn primary" style="min-width:140px">Оплатить</button></form>{% endif %}
+{% if p.status.value != "cancelled" or window.complaints.get(p.id) %}<a class="btn" style="min-width:140px" href="/complaint?payment={{ p.id }}">{{ "Жалоба" if window.complaints.get(p.id) else "Подать жалобу" }}</a>{% endif %}
+</td></tr>
+{% else %}<tr><td colspan="5" class="muted">оплат пока нет</td></tr>{% endfor %}
+</table>
+<div class="info" style="margin-top:22px">ℹ&nbsp; Лот нужно оплатить в течение 48 часов после окончания торгов, иначе сделка аннулируется</div>
+{% endblock %}
